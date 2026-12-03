@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Register – ScholarVerify{% endblock %}
+{% block content %}
+<div class="row justify-content-center my-4">
+  <div class="col-md-9 col-lg-8">
+    <div class="card shadow border-0">
+      <div class="card-header bg-primary text-white py-3">
+        <h4 class="mb-0 fw-bold"><i class="bi bi-person-plus-fill me-2"></i>Student Registration</h4>
+        <p class="mb-0 small opacity-75">Create your profile to discover scholarships and verify documents in real-time</p>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"/>
+
+          <!-- SECTION 1: Account -->
+          <h6 class="text-primary fw-bold mb-3 border-bottom pb-2"><i class="bi bi-lock-fill me-2"></i>Account Credentials</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label">Email Address <span class="text-danger">*</span></label>
+              <input type="email" class="form-control" name="email" required placeholder="yourname@email.com"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Password <span class="text-danger">*</span></label>
+              <input type="password" class="form-control" name="password" required minlength="6" placeholder="Min 6 characters"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Confirm Password <span class="text-danger">*</span></label>
+              <input type="password" class="form-control" name="confirm_password" required placeholder="Re-enter password"/>
+            </div>
+          </div>
+
+          <!-- SECTION 2: Personal -->
+          <h6 class="text-primary fw-bold mb-3 border-bottom pb-2"><i class="bi bi-person-fill me-2"></i>Personal Details</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label">Full Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="full_name" required placeholder="As on official records"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="dob" required max="{{ today }}"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Gender <span class="text-danger">*</span></label>
+              <select class="form-select" name="gender" required>
+                <option value="">Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Transgender">Transgender</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Mobile Number</label>
+              <input type="tel" class="form-control" name="phone" placeholder="10-digit mobile"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Aadhaar (Last 4 digits)</label>
+              <input type="text" class="form-control" name="aadhaar_last_four" maxlength="4" pattern="\d{4}" placeholder="e.g. 4321"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">State <span class="text-danger">*</span></label>
+              <select class="form-select" name="state" required>
+                <option value="">Select State</option>
+                <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option>
+                <option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option>
+                <option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option>
+                <option selected>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option>
+                <option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option>
+                <option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option>
+                <option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option>
+                <option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option>
+                <option>Uttarakhand</option><option>West Bengal</option>
+                <option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">District <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="district" required placeholder="Your district"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Social Category <span class="text-danger">*</span></label>
+              <select class="form-select" name="category" required>
+                <option value="">Select Category</option>
+                <option value="General">General / Open</option>
+                <option value="OBC">OBC (Other Backward Classes)</option>
+                <option value="Category 1">Karnataka Category 1</option>
+                <option value="Category 2A">Karnataka Category 2A</option>
+                <option value="Category 2B">Karnataka Category 2B</option>
+                <option value="Category 3A">Karnataka Category 3A</option>
+                <option value="Category 3B">Karnataka Category 3B</option>
+                <option value="SC">SC (Scheduled Caste)</option>
+                <option value="ST">ST (Scheduled Tribe)</option>
+                <option value="EWS">EWS (Economically Weaker Section)</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Annual Family Income (₹) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" name="annual_family_income" required min="0" max="10000000" placeholder="e.g. 180000"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Father's Name</label>
+              <input type="text" class="form-control" name="father_name" placeholder="Father/Guardian name"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Mother's Name</label>
+              <input type="text" class="form-control" name="mother_name" placeholder="Mother's name"/>
+            </div>
+            <div class="col-md-4">
+              <div class="form-check mt-4">
+                <input class="form-check-input" type="checkbox" name="is_minority" id="isMinority"/>
+                <label class="form-check-label" for="isMinority">Belongs to Notified Minority Community</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-check mt-4">
+                <input class="form-check-input" type="checkbox" name="is_pwd" id="isPwd"/>
+                <label class="form-check-label" for="isPwd">Person with Disability (PwD)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 3: Education -->
+          <h6 class="text-primary fw-bold mb-3 border-bottom pb-2"><i class="bi bi-book-fill me-2"></i>Education Details</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label">Education Level <span class="text-danger">*</span></label>
+              <select class="form-select" name="education_level" id="eduLevel" required>
+                <option value="">Select Level</option>
+                <option value="Class 1-10">School (Class 1–10)</option>
+                <option value="PUC / 12th">PUC / 11th–12th / HSC</option>
+                <option value="Diploma">Diploma / Polytechnic</option>
+                <option value="Undergraduate">Undergraduate (Degree / BE / BTech / MBBS)</option>
+                <option value="Postgraduate">Postgraduate (ME / MTech / MBA / MSc)</option>
+                <option value="PhD">PhD / Doctoral</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Institution / School / College <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="institution_name" required placeholder="Full institution name"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Board / University</label>
+              <input type="text" class="form-control" name="board_or_university" placeholder="e.g. VTU, CBSE, SSLC Board"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Course / Stream <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="course_name" required placeholder="e.g. B.E., SSLC, B.Sc."/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Branch / Specialization</label>
+              <input type="text" class="form-control" name="branch_or_specialization" placeholder="e.g. Computer Science"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Academic Year <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="academic_year" required placeholder="e.g. 2024-2025"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Current Year / Semester <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="current_year_or_sem" required placeholder="e.g. Semester 5 / Class 10"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Grading Type <span class="text-danger">*</span></label>
+              <select class="form-select" name="grading_type" required>
+                <option value="">Select</option>
+                <option value="Percentage">Percentage (%)</option>
+                <option value="CGPA">CGPA (Cumulative)</option>
+                <option value="SGPA">SGPA (Semester)</option>
+                <option value="GPA">GPA (10-point)</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Score Value <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" name="score_value" required step="0.01" min="0" max="100" placeholder="e.g. 85.5 or 8.5"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Register No / USN / Roll No <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="register_number" required placeholder="e.g. 1RV22CS088"/>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary">Already have an account?</a>
+            <button type="submit" class="btn btn-primary btn-lg fw-semibold px-5">
+              <i class="bi bi-person-check-fill me-2"></i>Create Account &amp; Discover Scholarships
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

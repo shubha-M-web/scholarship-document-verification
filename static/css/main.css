@@ -1,0 +1,98 @@
+/* ScholarVerify – Main Stylesheet */
+
+:root {
+  --primary: #0d6efd;
+  --success: #198754;
+  --warning: #ffc107;
+  --danger: #dc3545;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: #f4f6fb;
+  min-height: 100vh;
+}
+
+/* Navbar enhancements */
+.navbar-brand {
+  letter-spacing: 0.5px;
+}
+
+/* Card defaults */
+.card {
+  border-radius: 10px;
+}
+.card-header {
+  border-radius: 10px 10px 0 0 !important;
+  font-size: 0.95rem;
+}
+
+/* Status ribbons for scholarship cards */
+.ribbon-top-right {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  z-index: 1;
+}
+.ribbon-top-right span {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* Upload zone */
+.upload-zone {
+  transition: background 0.2s, border-color 0.2s;
+  min-height: 70px;
+}
+.upload-zone:hover {
+  background: #f0f4ff;
+}
+
+/* Document card border highlight */
+.doc-card.verified { border-left: 4px solid var(--success) !important; }
+.doc-card.rejected { border-left: 4px solid var(--danger) !important; }
+.doc-card.review   { border-left: 4px solid var(--warning) !important; }
+.doc-card.pending  { border-left: 4px solid #adb5bd !important; }
+
+/* Alert sizing */
+.alert { font-size: 0.875rem; }
+
+/* Table improvements */
+.table th { font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.table td { font-size: 0.875rem; vertical-align: middle; }
+
+/* Badge sizing */
+.badge { font-size: 0.72rem; }
+
+/* Spinner */
+.spinner-upload { font-size: 0.85rem; }
+
+/* Footer */
+footer { font-size: 0.8rem; }
+
+/* Code */
+code { font-size: 0.82rem; color: #6f42c1; }
+
+/* Notification badge animation */
+#notif-badge { animation: pulse 2s infinite; }
+@keyframes pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.2); }
+}
+
+/* Progress bar */
+.progress { border-radius: 10px; background: #e9ecef; }
+.progress-bar { transition: width 0.4s ease; }
+
+/* Eligibility match card colors */
+.match-eligible { border-top: 3px solid var(--success); }
+.match-potential { border-top: 3px solid var(--warning); }
+.match-ineligible { border-top: 3px solid #dee2e6; opacity: 0.8; }
+
+/* Responsive tweaks */
+@media (max-width: 768px) {
+  .card-header { font-size: 0.9rem; }
+  h3 { font-size: 1.3rem; }
+}

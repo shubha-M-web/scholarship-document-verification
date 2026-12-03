@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ st.full_name }} – Admin{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('admin.students') }}">Students</a></li>
+    <li class="breadcrumb-item active">{{ st.full_name }}</li>
+  </ol>
+</nav>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body text-center py-4">
+        <div class="bg-primary text-white rounded-circle mx-auto d-flex align-items-center justify-content-center" style="width:70px;height:70px;font-size:1.8rem;">
+          {{ st.full_name[0].upper() }}
+        </div>
+        <h5 class="mt-3 fw-bold">{{ st.full_name }}</h5>
+        <p class="text-muted small">{{ st.email }}</p>
+        <span class="badge bg-{% if st.is_active %}success{% else %}danger{% endif %}">{% if st.is_active %}Active{% else %}Disabled{% endif %}</span>
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body small">
+        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">DOB</span><strong>{{ st.dob }}</strong></div>
+        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Gender</span><strong>{{ st.gender }}</strong></div>
+        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">State</span><strong>{{ st.state }}</strong></div>
+        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">District</span><strong>{{ st.district }}</strong></div>
+        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Category</span><strong>{{ st.category }}</strong></div>
+        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Income</span><strong>₹{{ "{:,.0f}".format(st.annual_family_income) }}</strong></div>
+        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">PwD</span><strong>{{ 'Yes' if st.is_pwd else 'No' }}</strong></div>
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Minority</span><strong>{{ 'Yes' if st.is_minority else 'No' }}</strong></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    {% if edu %}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header fw-semibold py-3"><i class="bi bi-book me-2"></i>Education</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Level</th><th>Institution</th><th>Course</th><th>Year</th><th>Score</th><th>Reg. No.</th></tr></thead>
+            <tbody>
+              {% for e in edu %}
+              <tr>
+                <td class="small">{{ e.education_level }}</td>
+                <td class="small">{{ e.institution_name }}</td>
+                <td class="small">{{ e.course_name }}</td>
+                <td class="small">{{ e.academic_year }}</td>
+                <td class="small">{{ e.score_value }} {{ e.grading_type }}</td>
+                <td class="small"><code>{{ e.register_number }}</code></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-semibold py-3"><i class="bi bi-file-earmark-text me-2"></i>Applications</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Application #</th><th>Scholarship</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+              {% for a in apps %}
+              <tr>
+                <td><code class="small">{{ a.application_number }}</code></td>
+                <td class="small">{{ a.scholarship_name|truncate(40) }}</td>
+                <td><span class="badge bg-{% if a.status == 'SUBMITTED' %}success{% else %}secondary{% endif %}">{{ a.status }}</span></td>
+                <td class="small text-muted">{{ a.created_at }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-3">No applications.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

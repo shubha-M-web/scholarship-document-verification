@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}{{ scholarship.name|truncate(60) }} – ScholarVerify{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('student.scholarships') }}">Scholarships</a></li>
+    <li class="breadcrumb-item active">{{ scholarship.name|truncate(50) }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <!-- Left: Scholarship Info -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <span class="badge bg-info text-dark mb-2">{{ scholarship.category_type }}</span>
+            <h4 class="fw-bold">{{ scholarship.name }}</h4>
+            <p class="text-muted mb-0"><i class="bi bi-building me-2"></i>{{ scholarship.provider }}</p>
+          </div>
+          {% if eligibility %}
+          <span class="badge fs-6 bg-{% if eligibility.match_status == 'ELIGIBLE' %}success{% elif eligibility.match_status == 'POTENTIAL_MATCH' %}warning text-dark{% else %}danger{% endif %}">
+            {{ eligibility.match_status.replace('_',' ') }}
+          </span>
+          {% endif %}
+        </div>
+
+        {% if scholarship.description %}
+        <p class="text-muted">{{ scholarship.description }}</p>
+        {% endif %}
+
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6 col-md-3 text-center">
+            <div class="bg-success bg-opacity-10 rounded p-3">
+              <div class="text-success fw-bold">{{ scholarship.scholarship_amount }}</div>
+              <div class="text-muted small">Amount / Benefits</div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-3 text-center">
+            <div class="bg-primary bg-opacity-10 rounded p-3">
+              <div class="text-primary fw-bold">{{ scholarship.opening_date }}</div>
+              <div class="text-muted small">Opens</div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-3 text-center">
+            <div class="bg-danger bg-opacity-10 rounded p-3">
+              <div class="text-danger fw-bold">{{ scholarship.closing_date }}</div>
+              <div class="text-muted small">Closes</div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-3 text-center">
+            <div class="bg-secondary bg-opacity-10 rounded p-3">
+              <div class="fw-bold small">{{ scholarship.application_mode.replace('_',' ') }}</div>
+              <div class="text-muted small">Application Mode</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="alert alert-secondary py-2 small">
+          <i class="bi bi-link-45deg me-1"></i>
+          <strong>Official Source:</strong> {{ scholarship.official_source }}
+          <a href="{{ scholarship.official_url }}" target="_blank" rel="noopener" class="ms-2 btn btn-sm btn-outline-secondary py-0">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Open Official Portal
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Eligibility Breakdown -->
+    {% if eligibility %}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header fw-semibold py-3">
+        <i class="bi bi-clipboard-data me-2"></i>Your Eligibility Breakdown
+      </div>
+      <div class="card-body">
+        {% for key, chk in eligibility.criteria_breakdown.items() %}
+        <div class="d-flex align-items-center py-2 border-bottom">
+          <div style="width:30px;">
+            {% if chk.passed == true %}
+            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+            {% elif chk.passed == false %}
+            <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+            {% else %}
+            <i class="bi bi-question-circle-fill text-warning fs-5"></i>
+            {% endif %}
+          </div>
+          <div class="ms-2">
+            <span class="fw-semibold">{{ key.replace('_',' ')|title }}</span>
+            <span class="text-muted small ms-2">— {{ chk.note }}</span>
+          </div>
+        </div>
+        {% endfor %}
+        {% if eligibility.failure_reasons %}
+        <div class="alert alert-danger mt-3 mb-0">
+          <strong>Reasons not eligible:</strong>
+          <ul class="mb-0 mt-1">{% for r in eligibility.failure_reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Required Documents -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-semibold py-3">
+        <i class="bi bi-file-earmark-check me-2"></i>Required Documents for This Scholarship
+      </div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+          {% for doc in checklist %}
+          <li class="list-group-item d-flex justify-content-between align-items-start py-3">
+            <div>
+              <div class="fw-semibold">{{ doc.document_name }}</div>
+              <div class="text-muted small">{{ doc.instruction }}</div>
+              {% if doc.validity_requirement %}
+              <div class="text-info small"><i class="bi bi-clock me-1"></i>{{ doc.validity_requirement }}</div>
+              {% endif %}
+              <div class="text-muted small"><i class="bi bi-info-circle me-1"></i>{{ doc.condition_reason }}</div>
+            </div>
+            <div class="ms-3">
+              {% if doc.is_mandatory %}
+              <span class="badge bg-danger">Mandatory</span>
+              {% else %}
+              <span class="badge bg-secondary">Optional</span>
+              {% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Action Panel -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body text-center">
+        {% if existing_app %}
+        <div class="mb-3">
+          <span class="badge bg-{% if existing_app.status == 'SUBMITTED' %}success{% else %}warning text-dark{% endif %} fs-6">
+            Application: {{ existing_app.status }}
+          </span>
+          <div class="text-muted small mt-1">{{ existing_app.application_number }}</div>
+        </div>
+        {% if existing_app.status == 'DRAFT' %}
+        <a href="{{ url_for('student.apply', scholarship_id=scholarship.id) }}" class="btn btn-primary w-100 mb-2">
+          <i class="bi bi-pencil-fill me-2"></i>Continue Application
+        </a>
+        {% else %}
+        <a href="{{ url_for('student.application_status', app_id=existing_app.id) }}" class="btn btn-success w-100 mb-2">
+          <i class="bi bi-eye-fill me-2"></i>View Application
+        </a>
+        {% endif %}
+        {% elif eligibility and eligibility.match_status in ('ELIGIBLE', 'POTENTIAL_MATCH') %}
+        <p class="text-muted small mb-3">
+          {% if eligibility.match_status == 'ELIGIBLE' %}
+          ✅ Your profile matches this scholarship. Click below to start your application.
+          {% else %}
+          ⚠️ Potential match. Provide complete details to confirm.
+          {% endif %}
+        </p>
+        <a href="{{ url_for('student.apply', scholarship_id=scholarship.id) }}" class="btn btn-primary w-100 btn-lg">
+          <i class="bi bi-pencil-fill me-2"></i>Start Application
+        </a>
+        {% else %}
+        <p class="text-muted small mb-3">Your profile does not meet current eligibility criteria for this scholarship.</p>
+        <a href="{{ url_for('student.scholarships') }}" class="btn btn-outline-secondary w-100">← Back to All</a>
+        {% endif %}
+
+        {% if scholarship.application_mode == 'EXTERNAL_PORTAL' %}
+        <div class="alert alert-info mt-3 py-2 small text-start">
+          <i class="bi bi-info-circle me-1"></i>
+          This scholarship is applied on an <strong>external portal</strong>. Verify your documents here first, then apply directly on the official website.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Source Verification Note -->
+    <div class="card border-warning border-0 shadow-sm">
+      <div class="card-body small text-muted">
+        <strong><i class="bi bi-shield-check me-1 text-warning"></i>Verification Notice</strong>
+        <p class="mt-2 mb-0">
+          Scholarship details have been sourced from {{ scholarship.official_source }}.
+          <strong>Always verify deadlines and eligibility directly on the official portal before applying.</strong>
+          Last verified: {{ scholarship.last_verified_at or 'At seeding' }}.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

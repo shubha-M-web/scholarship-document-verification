@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}External Portal Redirect – ScholarVerify{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-7">
+    <div class="card border-0 shadow-lg">
+      <div class="card-body text-center py-5">
+        <i class="bi bi-check-circle-fill text-success" style="font-size:4rem;"></i>
+        <h3 class="mt-3 fw-bold text-success">Documents Verified Successfully!</h3>
+        <p class="text-muted mb-4">
+          All mandatory documents for <strong>{{ scholarship_name }}</strong> have been verified.<br/>
+          This scholarship is managed on an external portal. Click below to apply directly.
+        </p>
+
+        <div class="alert alert-info text-start mb-4">
+          <strong><i class="bi bi-info-circle-fill me-2"></i>What to do next:</strong>
+          <ol class="mt-2 mb-0">
+            <li>Log in or register on the official portal.</li>
+            <li>Fill in the online application form.</li>
+            <li>Upload the same verified documents you prepared here.</li>
+            <li>Submit before the deadline: <strong>{{ app.closing_date }}</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="d-flex flex-wrap gap-3 justify-content-center">
+          <a href="{{ official_url }}" target="_blank" rel="noopener" class="btn btn-primary btn-lg fw-semibold px-4">
+            <i class="bi bi-box-arrow-up-right me-2"></i>Apply on Official Portal
+          </a>
+          <a href="{{ url_for('student.application_status', app_id=app.id) }}" class="btn btn-outline-secondary btn-lg">
+            <i class="bi bi-file-earmark-text me-2"></i>View My Application
+          </a>
+        </div>
+
+        <p class="text-muted small mt-4 mb-0">
+          <i class="bi bi-shield-check me-1"></i>
+          ScholarVerify does not submit data to external portals on your behalf.
+          Your documents and application records are saved here for reference.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

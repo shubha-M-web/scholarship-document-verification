@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+{% block title %}Apply – {{ scholarship.name|truncate(50) }}{% endblock %}
+{% block extra_css %}
+<style>
+.upload-zone { border: 2px dashed #ccc; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+.upload-zone:hover, .upload-zone.drag-over { border-color: #0d6efd; background: #f0f4ff; }
+.doc-card { transition: box-shadow 0.2s; }
+.doc-card.verified { border-left: 4px solid #198754 !important; }
+.doc-card.rejected { border-left: 4px solid #dc3545 !important; }
+.doc-card.review { border-left: 4px solid #ffc107 !important; }
+.doc-card.pending { border-left: 4px solid #6c757d !important; }
+.spinner-upload { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('student.scholarships') }}">Scholarships</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('student.scholarship_detail', scholarship_id=scholarship.id) }}">{{ scholarship.name|truncate(40) }}</a></li>
+    <li class="breadcrumb-item active">Apply</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <!-- Left: Document Upload Section -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header py-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="fw-bold mb-0">{{ scholarship.name|truncate(60) }}</h5>
+            <small class="text-muted">Application Ref: <code>{{ app.application_number }}</code></small>
+          </div>
+          <span class="badge bg-{% if app.status == 'SUBMITTED' %}success{% else %}warning text-dark{% endif %} fs-6">
+            {{ app.status }}
+          </span>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- Progress bar -->
+        {% set total_docs = checklist|selectattr('is_mandatory')|list|length %}
+        {% set verified_docs = uploaded_map.values()|selectattr('ver_status', 'equalto', 'VERIFIED')|list|length %}
+        <div class="mb-4">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Document Verification Progress</span>
+            <span>{{ verified_docs }}/{{ total_docs }} mandatory verified</span>
+          </div>
+          <div class="progress" style="height:10px;">
+            <div class="progress-bar bg-success" style="width:{% if total_docs > 0 %}{{ (verified_docs / total_docs * 100)|int }}{% else %}0{% endif %}%;"></div>
+          </div>
+        </div>
+
+        <!-- Document Cards -->
+        {% for doc_req in checklist %}
+        {% set uploaded = uploaded_map.get(doc_req.document_type) %}
+        {% set ver_status = uploaded.ver_status if uploaded else None %}
+        <div class="card mb-3 doc-card {% if ver_status == 'VERIFIED' %}verified{% elif ver_status == 'REJECTED' %}rejected{% elif ver_status == 'MANUAL_REVIEW' %}review{% elif ver_status %}pending{% endif %}"
+             id="doc-card-{{ doc_req.document_type }}">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <h6 class="fw-semibold mb-0">
+                  {{ doc_req.document_name }}
+                  {% if doc_req.is_mandatory %}
+                  <span class="badge bg-danger ms-1" style="font-size:0.65rem;">MANDATORY</span>
+                  {% else %}
+                  <span class="badge bg-secondary ms-1" style="font-size:0.65rem;">OPTIONAL</span>
+                  {% endif %}
+                </h6>
+                <small class="text-muted">{{ doc_req.instruction }}</small>
+                {% if doc_req.validity_requirement %}
+                <div class="text-info small"><i class="bi bi-clock me-1"></i>{{ doc_req.validity_requirement }}</div>
+                {% endif %}
+              </div>
+              <div id="status-badge-{{ doc_req.document_type }}">
+                {% if ver_status == 'VERIFIED' %}
+                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>VERIFIED</span>
+                {% elif ver_status == 'REJECTED' %}
+                <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>REJECTED</span>
+                {% elif ver_status == 'MANUAL_REVIEW' %}
+                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>REVIEW</span>
+                {% elif ver_status %}
+                <span class="badge bg-secondary"><i class="bi bi-clock me-1"></i>PROCESSING</span>
+                {% else %}
+                <span class="badge bg-light text-muted border">NOT UPLOADED</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Result display area (shows after upload) -->
+            <div id="result-{{ doc_req.document_type }}" class="mb-2">
+              {% if uploaded and ver_status %}
+              {% set issues = uploaded.issues_json %}
+              {% if issues %}
+              {% set issues_list = issues | fromjson %}
+              {% if issues_list %}
+              <div class="alert alert-{% if ver_status == 'VERIFIED' %}success{% elif ver_status == 'REJECTED' %}danger{% else %}warning{% endif %} py-2 small">
+                {% for issue in issues_list %}
+                <div class="mb-1"><i class="bi bi-{% if issue.severity == 'ERROR' %}exclamation-triangle-fill{% else %}info-circle-fill{% endif %} me-1"></i>
+                  <strong>{{ issue.code.replace('_',' ') }}:</strong> {{ issue.message }}
+                </div>
+                {% if issue.recommendation %}
+                <div class="text-muted ms-3">💡 {{ issue.recommendation }}</div>
+                {% endif %}
+                {% endfor %}
+              </div>
+              {% endif %}
+              {% endif %}
+              {% if ver_status == 'VERIFIED' %}
+              <div class="alert alert-success py-2 small">
+                <i class="bi bi-check-circle-fill me-1"></i>All system checks passed. Document accepted.
+              </div>
+              {% endif %}
+              {% endif %}
+            </div>
+
+            <!-- Upload form (shown if not yet verified OR rejected) -->
+            {% if app.status != 'SUBMITTED' and ver_status != 'VERIFIED' %}
+            <div class="upload-zone p-3 text-center" id="zone-{{ doc_req.document_type }}"
+                 onclick="document.getElementById('file-{{ doc_req.document_type }}').click()"
+                 ondragover="event.preventDefault(); this.classList.add('drag-over');"
+                 ondragleave="this.classList.remove('drag-over');"
+                 ondrop="handleDrop(event, '{{ doc_req.document_type }}', {{ app.id }})">
+              <input type="file" id="file-{{ doc_req.document_type }}" class="d-none" accept=".pdf,.png,.jpg,.jpeg"
+                     onchange="uploadDocument(this, '{{ doc_req.document_type }}', {{ app.id }})"/>
+              <i class="bi bi-cloud-upload fs-2 text-primary d-block mb-1"></i>
+              <span class="small text-muted">
+                {% if uploaded %}Replace document:{% else %}Click to upload or drag & drop{% endif %}
+                PDF, PNG, JPG (max 16 MB)
+              </span>
+              <div class="spinner-upload mt-2" id="spinner-{{ doc_req.document_type }}">
+                <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+                <span class="small text-primary">Uploading and running verification...</span>
+              </div>
+            </div>
+            {% elif ver_status == 'MANUAL_REVIEW' %}
+            <div class="alert alert-warning py-2 small mb-0">
+              <i class="bi bi-hourglass-split me-1"></i>
+              Document is being reviewed by an administrator. You will receive a notification with the result.
+            </div>
+            {% endif %}
+
+            <!-- Uploaded file info -->
+            {% if uploaded %}
+            <div class="mt-2 small text-muted">
+              <i class="bi bi-paperclip me-1"></i>
+              <strong>File:</strong> {{ uploaded.original_filename }} (v{{ uploaded.upload_version }})
+              <span class="ms-2">{{ (uploaded.file_size_bytes / 1024)|int }} KB</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Readiness Panel & Submit -->
+  <div class="col-lg-4">
+    <!-- Readiness status -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header fw-semibold py-3 {% if all_clear %}bg-success bg-opacity-10{% else %}bg-danger bg-opacity-10{% endif %}">
+        <i class="bi bi-{% if all_clear %}check-circle-fill text-success{% else %}exclamation-triangle-fill text-danger{% endif %} me-2"></i>
+        Application Readiness
+      </div>
+      <div class="card-body">
+        {% if all_clear %}
+        <div class="text-center py-3">
+          <i class="bi bi-check-circle-fill text-success" style="font-size:3rem;"></i>
+          <p class="mt-2 fw-semibold text-success">All mandatory documents verified!</p>
+          <p class="small text-muted">Your application is ready for submission.</p>
+        </div>
+        {% else %}
+        <ul class="list-unstyled small mb-0">
+          {% for issue in readiness_issues %}
+          <li class="py-1 border-bottom d-flex align-items-center">
+            <i class="bi bi-dash-circle-fill text-danger me-2"></i>{{ issue }}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Submit button -->
+    {% if app.status != 'SUBMITTED' %}
+    <form method="POST" action="{{ url_for('student.submit_application', app_id=app.id) }}" id="submitForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"/>
+      <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold {% if not all_clear %}disabled{% endif %}"
+              {% if not all_clear %}disabled title="Resolve all document issues before submitting."{% endif %}
+              onclick="return confirm('Submit this application? Make sure all details are correct.')">
+        <i class="bi bi-send-fill me-2"></i>
+        {% if scholarship.application_mode == 'EXTERNAL_PORTAL' %}
+        Verify & Redirect to Official Portal
+        {% else %}
+        Submit Application
+        {% endif %}
+      </button>
+    </form>
+    {% if not all_clear %}
+    <p class="text-danger small text-center mt-2">
+      <i class="bi bi-lock-fill me-1"></i>Submission blocked until all mandatory document issues are resolved.
+    </p>
+    {% endif %}
+    {% else %}
+    <div class="alert alert-success text-center">
+      <i class="bi bi-check-circle-fill fs-2 d-block mb-2"></i>
+      <strong>Application Submitted!</strong><br>
+      <a href="{{ url_for('student.application_status', app_id=app.id) }}" class="btn btn-sm btn-success mt-2">View Status</a>
+    </div>
+    {% endif %}
+
+    <!-- Scholarship summary -->
+    <div class="card border-0 shadow-sm mt-3">
+      <div class="card-body small">
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Provider</span><strong>{{ scholarship.provider|truncate(30) }}</strong></div>
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Amount</span><strong class="text-success">{{ scholarship.scholarship_amount }}</strong></div>
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Deadline</span><strong class="text-danger">{{ scholarship.closing_date }}</strong></div>
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Mode</span><strong>{{ scholarship.application_mode.replace('_',' ') }}</strong></div>
+        {% if scholarship.application_mode == 'EXTERNAL_PORTAL' %}
+        <a href="{{ scholarship.official_url }}" target="_blank" class="btn btn-sm btn-outline-secondary w-100 mt-2">
+          <i class="bi bi-box-arrow-up-right me-1"></i>Official Portal
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showSpinner(docType) {
+  document.getElementById('spinner-' + docType).style.display = 'block';
+}
+function hideSpinner(docType) {
+  document.getElementById('spinner-' + docType).style.display = 'none';
+}
+
+function handleDrop(event, docType, appId) {
+  event.preventDefault();
+  event.target.closest('.upload-zone').classList.remove('drag-over');
+  const file = event.dataTransfer.files[0];
+  if (file) {
+    const fakeInput = { files: [file], dataset: {} };
+    uploadDocument(fakeInput, docType, appId, file);
+  }
+}
+
+function uploadDocument(inputEl, docType, appId, overrideFile) {
+  const file = overrideFile || inputEl.files[0];
+  if (!file) return;
+
+  // Client-side size check
+  if (file.size > 16 * 1024 * 1024) {
+    showResult(docType, 'danger', '❌ File too large. Maximum size is 16 MB.', []);
+    return;
+  }
+
+  const allowedExt = ['pdf', 'png', 'jpg', 'jpeg'];
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!allowedExt.includes(ext)) {
+    showResult(docType, 'danger', '❌ Invalid file type. Please upload PDF, PNG, or JPG.', []);
+    return;
+  }
+
+  showSpinner(docType);
+  updateBadge(docType, 'processing');
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('document_type', docType);
+  formData.append('csrf_token', document.querySelector('meta[name="csrf_token"]')?.content || '{{ csrf_token }}');
+
+  fetch(`/student/upload-document/${appId}`, {
+    method: 'POST',
+    body: formData,
+    credentials: 'same-origin'
+  })
+  .then(res => res.json())
+  .then(data => {
+    hideSpinner(docType);
+    if (!data.success) {
+      showResult(docType, 'danger', '❌ Upload failed: ' + (data.error || 'Unknown error'), []);
+      updateBadge(docType, 'error');
+      return;
+    }
+    renderVerificationResult(docType, data);
+  })
+  .catch(err => {
+    hideSpinner(docType);
+    showResult(docType, 'danger', '❌ Network error: ' + err.message, []);
+    updateBadge(docType, 'error');
+  });
+}
+
+function renderVerificationResult(docType, data) {
+  const status = data.overall_status;
+  updateBadge(docType, status);
+
+  // Update card border
+  const card = document.getElementById('doc-card-' + docType);
+  card.className = card.className.replace(/ verified| rejected| review| pending/g, '');
+  if (status === 'VERIFIED') card.classList.add('verified');
+  else if (status === 'REJECTED') card.classList.add('rejected');
+  else if (status === 'MANUAL_REVIEW') card.classList.add('review');
+
+  let html = '';
+
+  // Extracted fields summary
+  if (data.extracted_fields && Object.keys(data.extracted_fields).length > 0) {
+    html += '<div class="bg-light rounded p-2 mb-2 small"><strong>Extracted Information:</strong><div class="row mt-1">';
+    for (const [key, val] of Object.entries(data.extracted_fields)) {
+      html += `<div class="col-6 py-1"><span class="text-muted">${key}:</span> <strong>${val}</strong></div>`;
+    }
+    html += '</div>';
+    if (data.authenticity) {
+      html += `<div class="text-warning small mt-1"><i class="bi bi-shield-exclamation me-1"></i>Authenticity: ${data.authenticity.replace(/_/g,' ')}</div>`;
+    }
+    html += '</div>';
+  }
+
+  // Issues
+  if (data.issues && data.issues.length > 0) {
+    const alertClass = status === 'VERIFIED' ? 'success' : status === 'REJECTED' ? 'danger' : 'warning';
+    html += `<div class="alert alert-${alertClass} py-2 small">`;
+    data.issues.forEach(issue => {
+      const icon = issue.severity === 'ERROR' ? 'exclamation-triangle-fill' : 'info-circle-fill';
+      html += `<div class="mb-1"><i class="bi bi-${icon} me-1"></i><strong>${issue.code.replace(/_/g,' ')}:</strong> ${issue.message}</div>`;
+      if (issue.recommendation) {
+        html += `<div class="text-muted ms-3 mb-1">💡 ${issue.recommendation}</div>`;
+      }
+    });
+    html += '</div>';
+  } else if (status === 'VERIFIED') {
+    html += '<div class="alert alert-success py-2 small"><i class="bi bi-check-circle-fill me-1"></i>All system checks passed. Document accepted.</div>';
+  }
+
+  // OCR confidence indicator
+  if (data.ocr_confidence !== undefined) {
+    const conf = data.ocr_confidence;
+    const confClass = conf >= 80 ? 'success' : conf >= 50 ? 'warning' : 'danger';
+    html += `<div class="text-muted small"><i class="bi bi-cpu me-1"></i>OCR Confidence: <span class="text-${confClass}">${conf}%</span></div>`;
+  }
+
+  document.getElementById('result-' + docType).innerHTML = html;
+
+  // Hide upload zone only when the document is verified
+const zone = document.getElementById('zone-' + docType);
+if (zone) {
+  if (status === 'VERIFIED') {
+    zone.style.display = 'none';
+  } else {
+    zone.style.display = 'block';
+  }
+}
+  // Update readiness panel
+  updateReadinessPanel();
+}
+
+function updateBadge(docType, status) {
+  const badgeEl = document.getElementById('status-badge-' + docType);
+  if (!badgeEl) return;
+  const badgeMap = {
+    'VERIFIED': '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>VERIFIED</span>',
+    'REJECTED': '<span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>REJECTED</span>',
+    'MANUAL_REVIEW': '<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>REVIEW</span>',
+    'processing': '<span class="badge bg-info"><i class="bi bi-arrow-repeat me-1"></i>VERIFYING…</span>',
+    'error': '<span class="badge bg-danger"><i class="bi bi-exclamation me-1"></i>ERROR</span>'
+  };
+  badgeEl.innerHTML = badgeMap[status] || '<span class="badge bg-secondary">PENDING</span>';
+}
+
+function updateReadinessPanel() {
+  // Count verified mandatory docs
+  const mandatoryTypes = {{ checklist | selectattr('is_mandatory') | map(attribute='document_type') | list | tojson }};
+  let verifiedCount = 0;
+  mandatoryTypes.forEach(dt => {
+    const badge = document.getElementById('status-badge-' + dt);
+    if (badge && badge.innerHTML.includes('VERIFIED')) verifiedCount++;
+  });
+  const total = mandatoryTypes.length;
+  const submitBtn = document.querySelector('#submitForm button[type=submit]');
+  if (submitBtn) {
+    if (verifiedCount >= total && total > 0) {
+      submitBtn.classList.remove('disabled');
+      submitBtn.removeAttribute('disabled');
+    } else {
+      submitBtn.classList.add('disabled');
+      submitBtn.setAttribute('disabled', 'disabled');
+    }
+  }
+  // Update progress bar
+  const progBar = document.querySelector('.progress-bar');
+  if (progBar) {
+    const pct = total > 0 ? Math.round((verifiedCount / total) * 100) : 0;
+    progBar.style.width = pct + '%';
+    progBar.previousElementSibling?.querySelector('span:last-child')?.textContent !== undefined &&
+      (document.querySelector('.progress').previousElementSibling.querySelector('span:last-child').textContent = verifiedCount + '/' + total + ' mandatory verified');
+  }
+}
+
+// Inject CSRF meta
+document.addEventListener('DOMContentLoaded', () => {
+  const meta = document.createElement('meta');
+  meta.name = 'csrf_token';
+  meta.content = '{{ csrf_token }}';
+  document.head.appendChild(meta);
+});
+</script>
+{% endblock %}

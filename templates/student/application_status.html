@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Application Status – ScholarVerify{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('student.dashboard') }}">Dashboard</a></li>
+    <li class="breadcrumb-item active">Application Status</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header py-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="fw-bold mb-0">{{ app.scholarship_name }}</h5>
+            <small class="text-muted">{{ app.provider }}</small>
+          </div>
+          <span class="badge fs-6 bg-{% if app.status == 'SUBMITTED' %}success{% elif app.status == 'DRAFT' %}warning text-dark{% else %}secondary{% endif %}">
+            {{ app.status }}
+          </span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <small class="text-muted">Application Number</small>
+            <div><code class="fs-6">{{ app.application_number }}</code></div>
+          </div>
+          <div class="col-sm-6">
+            <small class="text-muted">Academic Year</small>
+            <div class="fw-semibold">{{ app.academic_year }}</div>
+          </div>
+          {% if app.submission_date %}
+          <div class="col-sm-6">
+            <small class="text-muted">Submitted On</small>
+            <div class="fw-semibold">{{ app.submission_date }}</div>
+          </div>
+          {% endif %}
+          <div class="col-sm-6">
+            <small class="text-muted">Scholarship Amount</small>
+            <div class="fw-semibold text-success">{{ app.scholarship_amount }}</div>
+          </div>
+        </div>
+
+        {% if app.status == 'SUBMITTED' and app.application_mode == 'EXTERNAL_PORTAL' %}
+        <div class="alert alert-info">
+          <i class="bi bi-box-arrow-up-right me-2"></i>
+          This application was redirected to the official portal.
+          <a href="{{ app.official_url }}" target="_blank" class="btn btn-sm btn-info ms-2">Open Official Portal</a>
+        </div>
+        {% endif %}
+
+        <!-- Documents -->
+        <h6 class="fw-bold mt-2 mb-3">Uploaded Documents</h6>
+        {% if docs %}
+        {% for doc in docs %}
+        <div class="card mb-3 border-start border-4 border-{% if doc.ver_status == 'VERIFIED' %}success{% elif doc.ver_status == 'REJECTED' %}danger{% elif doc.ver_status == 'MANUAL_REVIEW' %}warning{% else %}secondary{% endif %}">
+          <div class="card-body py-3">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="fw-semibold">{{ doc.document_type.replace('_',' ')|title }}</div>
+                <div class="text-muted small">{{ doc.original_filename }} (v{{ doc.upload_version }}) — {{ (doc.file_size_bytes / 1024)|int }} KB</div>
+              </div>
+              <span class="badge bg-{% if doc.ver_status == 'VERIFIED' %}success{% elif doc.ver_status == 'REJECTED' %}danger{% elif doc.ver_status == 'MANUAL_REVIEW' %}warning text-dark{% else %}secondary{% endif %}">
+                {{ doc.ver_status or 'PENDING' }}
+              </span>
+            </div>
+
+            <!-- Extracted fields summary -->
+            {% if doc.applicant_name or doc.percentage or doc.cgpa or doc.annual_income or doc.register_number %}
+            <div class="mt-2 bg-light rounded p-2 small">
+              <strong>Extracted:</strong>
+              {% if doc.applicant_name %}<span class="ms-2">Name: <strong>{{ doc.applicant_name }}</strong></span>{% endif %}
+              {% if doc.register_number %}<span class="ms-2">Reg: <strong>{{ doc.register_number }}</strong></span>{% endif %}
+              {% if doc.percentage %}<span class="ms-2">Percentage: <strong>{{ doc.percentage }}%</strong></span>{% endif %}
+              {% if doc.cgpa %}<span class="ms-2">CGPA: <strong>{{ doc.cgpa }}</strong></span>{% endif %}
+              {% if doc.annual_income %}<span class="ms-2">Income: <strong>₹{{ "{:,.0f}".format(doc.annual_income) }}</strong></span>{% endif %}
+              {% if doc.validity_status %}<span class="ms-2">Validity: <strong>{{ doc.validity_status.replace('_',' ') }}</strong></span>{% endif %}
+              {% if doc.academic_year %}<span class="ms-2">Year: <strong>{{ doc.academic_year }}</strong></span>{% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Issues from verification -->
+            {% if doc.issues_json %}
+            {% set issues = doc.issues_json | fromjson %}
+            {% if issues %}
+            <div class="mt-2">
+              {% for issue in issues %}
+              <div class="small {% if issue.severity == 'ERROR' %}text-danger{% else %}text-warning{% endif %}">
+                <i class="bi bi-{% if issue.severity == 'ERROR' %}x-circle{% else %}exclamation-circle{% endif %} me-1"></i>
+                {{ issue.message }}
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+            {% endif %}
+
+            {% if app.status == 'DRAFT' and doc.ver_status == 'REJECTED' %}
+            <a href="{{ url_for('student.apply', scholarship_id=app.scholarship_id if app.scholarship_id else 1) }}" class="btn btn-sm btn-outline-danger mt-2">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Replace Document
+            </a>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="text-muted text-center py-3">No documents uploaded yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        {% if app.status == 'DRAFT' %}
+        <a href="{{ url_for('student.apply', scholarship_id=app.scholarship_id if app.scholarship_id else 1) }}" class="btn btn-primary w-100 mb-2">
+          <i class="bi bi-pencil-fill me-2"></i>Continue Application
+        </a>
+        {% endif %}
+        {% if app.application_mode == 'EXTERNAL_PORTAL' %}
+        <a href="{{ app.official_url }}" target="_blank" class="btn btn-outline-secondary w-100 mb-2">
+          <i class="bi bi-box-arrow-up-right me-2"></i>Open Official Portal
+        </a>
+        {% endif %}
+        <a href="{{ url_for('student.scholarships') }}" class="btn btn-outline-secondary w-100">
+          <i class="bi bi-search me-2"></i>Find More Scholarships
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

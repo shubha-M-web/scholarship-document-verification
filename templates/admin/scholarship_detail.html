@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ sch.name|truncate(50) }} – Admin{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('admin.scholarships') }}">Scholarships</a></li>
+    <li class="breadcrumb-item active">{{ sch.name|truncate(45) }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">{{ sch.name }}</h5>
+        <span class="badge bg-{% if sch.is_active %}success{% else %}secondary{% endif %}">{% if sch.is_active %}Active{% else %}Inactive{% endif %}</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 mb-3 small">
+          <div class="col-sm-6"><span class="text-muted">Provider:</span> <strong>{{ sch.provider }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted">Source:</span> <strong>{{ sch.source_name or '—' }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted">Category:</span> <span class="badge bg-info text-dark">{{ sch.category_type }}</span></div>
+          <div class="col-sm-6"><span class="text-muted">Amount:</span> <strong class="text-success">{{ sch.scholarship_amount }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted">Opens:</span> <strong>{{ sch.opening_date }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted">Closes:</span> <strong class="text-danger">{{ sch.closing_date }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted">Application Mode:</span> <strong>{{ sch.application_mode }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted">Last Verified:</span> <strong>{{ sch.last_verified_at or 'At seeding' }}</strong></div>
+        </div>
+        <div class="mb-2 small">
+          <span class="text-muted">Official URL:</span>
+          <a href="{{ sch.official_url }}" target="_blank" class="ms-1">{{ sch.official_url }}</a>
+        </div>
+        {% if sch.description %}<p class="text-muted small">{{ sch.description }}</p>{% endif %}
+
+        <form method="POST" action="{{ url_for('admin.toggle_scholarship', sch_id=sch.id) }}" class="mt-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"/>
+          <button type="submit" class="btn btn-sm btn-{% if sch.is_active %}outline-secondary{% else %}success{% endif %}">
+            {% if sch.is_active %}<i class="bi bi-pause-fill me-1"></i>Deactivate{% else %}<i class="bi bi-play-fill me-1"></i>Activate{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Eligibility Rules -->
+    {% if rules %}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header fw-semibold py-3"><i class="bi bi-funnel-fill me-2"></i>Eligibility Criteria</div>
+      <div class="card-body small">
+        <div class="row g-2">
+          <div class="col-sm-6"><span class="text-muted">Min Percentage:</span> <strong>{{ rules.min_percentage }}%</strong></div>
+          <div class="col-sm-6"><span class="text-muted">Min CGPA:</span> <strong>{{ rules.min_cgpa }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted">Max Income:</span> <strong>₹{{ "{:,.0f}".format(rules.max_annual_income) if rules.max_annual_income else 'No limit' }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted">Gender:</span> <strong>{{ rules.allowed_gender }}</strong></div>
+          <div class="col-12"><span class="text-muted">Education Levels:</span> <code>{{ rules.allowed_education_levels }}</code></div>
+          <div class="col-12"><span class="text-muted">Categories:</span> <code>{{ rules.allowed_categories }}</code></div>
+          <div class="col-12"><span class="text-muted">States:</span> <code>{{ rules.allowed_states }}</code></div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Document Requirements -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header fw-semibold py-3"><i class="bi bi-file-earmark-check me-2"></i>Document Requirements ({{ doc_reqs|length }})</div>
+      <div class="list-group list-group-flush">
+        {% for d in doc_reqs %}
+        <div class="list-group-item d-flex justify-content-between py-2 small">
+          <div>
+            <strong>{{ d.document_name }}</strong>
+            <div class="text-muted">{{ d.document_type }} | Condition: {{ d.condition_rule }}</div>
+            {% if d.validity_requirement %}<div class="text-info">{{ d.validity_requirement }}</div>{% endif %}
+            <div class="text-muted">{{ d.instruction }}</div>
+          </div>
+          <span class="badge bg-{% if d.is_mandatory %}danger{% else %}secondary{% endif %} align-self-start ms-2">
+            {% if d.is_mandatory %}Mandatory{% else %}Optional{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Recent Applications -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-semibold py-3"><i class="bi bi-people me-2"></i>Recent Applications</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>Student</th><th>Application #</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for a in apps %}
+            <tr>
+              <td class="small">{{ a.full_name }}</td>
+              <td><code class="small">{{ a.application_number }}</code></td>
+              <td><span class="badge bg-{% if a.status == 'SUBMITTED' %}success{% else %}secondary{% endif %}">{{ a.status }}</span></td>
+              <td class="small text-muted">{{ a.created_at }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted text-center py-3">No applications yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

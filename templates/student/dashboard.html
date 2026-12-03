@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard – ScholarVerify{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-0">
+      <i class="bi bi-house-fill me-2 text-primary"></i>Welcome{% if student %}, {{ student.full_name.split()[0] }}{% endif %}!
+    </h3>
+    <p class="text-muted mb-0 small">Your Scholarship Discovery & Verification Dashboard</p>
+  </div>
+  <a href="{{ url_for('student.scholarships') }}" class="btn btn-primary">
+    <i class="bi bi-search me-2"></i>Discover Scholarships
+  </a>
+</div>
+
+{% if not student or not student.education %}
+<div class="alert alert-warning d-flex align-items-center">
+  <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+  <div>
+    <strong>Profile Incomplete</strong> — Your scholarship matching accuracy depends on a complete profile.
+    <a href="{{ url_for('auth.profile') }}" class="alert-link ms-2">Complete Profile Now →</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Stats Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100 text-center py-3">
+      <div class="card-body">
+        <div class="text-primary fs-1 fw-bold">{{ eligible_count }}</div>
+        <div class="text-muted small">Scholarships You May Qualify For</div>
+        <a href="{{ url_for('student.scholarships', filter='eligible') }}" class="btn btn-sm btn-outline-primary mt-2">View Eligible</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100 text-center py-3">
+      <div class="card-body">
+        <div class="text-warning fs-1 fw-bold">{{ urgent_scholarships|length }}</div>
+        <div class="text-muted small">Closing Within 7 Days</div>
+        <a href="{{ url_for('student.scholarships') }}" class="btn btn-sm btn-outline-warning mt-2">Check Now</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100 text-center py-3">
+      <div class="card-body">
+        <div class="text-success fs-1 fw-bold">{{ recent_apps|length }}</div>
+        <div class="text-muted small">Active Applications</div>
+        {% if recent_apps %}
+        <a href="{{ url_for('student.application_status', app_id=recent_apps[0].id) }}" class="btn btn-sm btn-outline-success mt-2">View Latest</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100 text-center py-3">
+      <div class="card-body">
+        <div class="text-danger fs-1 fw-bold">{{ notif_count }}</div>
+        <div class="text-muted small">Unread Notifications</div>
+        <a href="{{ url_for('student.notifications') }}" class="btn btn-sm btn-outline-danger mt-2">View All</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Urgent Deadlines -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-warning bg-opacity-10 fw-semibold py-3">
+        <i class="bi bi-clock-history me-2 text-warning"></i>Upcoming Deadlines
+      </div>
+      <div class="card-body p-0">
+        {% if urgent_scholarships %}
+        <ul class="list-group list-group-flush">
+          {% for sch in urgent_scholarships %}
+          <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+            <div>
+              <div class="fw-semibold small">{{ sch.name|truncate(55) }}</div>
+              <div class="text-muted" style="font-size:0.78rem;">{{ sch.provider }}</div>
+              <span class="badge bg-success mt-1">{{ sch.scholarship_amount }}</span>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-danger mb-1 d-block">{{ sch.closing_date }}</span>
+              <a href="{{ url_for('student.scholarship_detail', scholarship_id=sch.id) }}" class="btn btn-sm btn-outline-primary">Apply</a>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="p-4 text-center text-muted">
+          <i class="bi bi-calendar-check fs-2 d-block mb-2"></i>No urgent deadlines right now.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Applications -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-light fw-semibold py-3">
+        <i class="bi bi-file-earmark-text me-2 text-primary"></i>My Applications
+      </div>
+      <div class="card-body p-0">
+        {% if recent_apps %}
+        <ul class="list-group list-group-flush">
+          {% for app in recent_apps %}
+          <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+            <div>
+              <div class="fw-semibold small">{{ app.scholarship_name|truncate(50) }}</div>
+              <code class="text-muted" style="font-size:0.75rem;">{{ app.application_number }}</code>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-{% if app.status == 'SUBMITTED' %}success{% elif app.status == 'DRAFT' %}secondary{% else %}warning{% endif %} mb-1 d-block">
+                {{ app.status }}
+              </span>
+              <a href="{{ url_for('student.application_status', app_id=app.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="p-4 text-center text-muted">
+          <i class="bi bi-file-earmark-plus fs-2 d-block mb-2"></i>No applications yet.
+          <a href="{{ url_for('student.scholarships') }}" class="d-block mt-2 btn btn-sm btn-primary">Start Your First Application</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

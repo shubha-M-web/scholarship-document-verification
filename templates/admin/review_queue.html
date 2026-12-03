@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Manual Review Queue – Admin{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="fw-bold mb-0"><i class="bi bi-clipboard-check-fill me-2 text-warning"></i>Manual Document Review Queue</h3>
+  <span class="badge bg-warning text-dark fs-6">{{ reviews|length }} pending</span>
+</div>
+
+{% if reviews %}
+{% for rev in reviews %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header py-3 d-flex justify-content-between">
+    <div>
+      <strong>{{ rev.document_type.replace('_',' ')|title }}</strong>
+      <span class="text-muted small ms-2">— {{ rev.full_name }} ({{ rev.application_number }})</span>
+    </div>
+    <span class="badge bg-info text-dark">{{ rev.scholarship_name|truncate(40) }}</span>
+  </div>
+  <div class="card-body">
+    <div class="row g-3 mb-3">
+      <div class="col-md-6 small">
+        <strong>Reason for Review:</strong>
+        <div class="text-muted">{{ rev.reason_for_review }}</div>
+      </div>
+      <div class="col-md-6 small">
+        <strong>Original File:</strong>
+        <div>{{ rev.original_filename }}</div>
+        <div class="text-muted">Submitted: {{ rev.created_at }}</div>
+      </div>
+    </div>
+
+    {% if rev.issues_json %}
+    {% set issues = rev.issues_json | fromjson %}
+    {% if issues %}
+    <div class="alert alert-warning py-2 small mb-3">
+      <strong>Automated Check Flags:</strong>
+      {% for issue in issues %}
+      <div class="mt-1">• <strong>{{ issue.code.replace('_',' ') }}</strong>: {{ issue.message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <!-- Admin Action Form -->
+    <form method="POST" action="{{ url_for('admin.resolve_review', review_id=rev.id) }}" class="border-top pt-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"/>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Admin Notes / Decision Reason</label>
+        <textarea name="admin_notes" class="form-control" rows="2" placeholder="Explain your decision (required for rejection, helpful for approval)..."></textarea>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" name="action" value="approve" class="btn btn-success"
+                onclick="return confirm('Approve this document? This will mark it as VERIFIED.')">
+          <i class="bi bi-check-circle-fill me-2"></i>Approve Document
+        </button>
+        <button type="submit" name="action" value="reject" class="btn btn-danger"
+                onclick="return confirm('Reject this document? Student will be notified to re-upload.')">
+          <i class="bi bi-x-circle-fill me-2"></i>Reject Document
+        </button>
+        <a href="{{ url_for('admin.student_detail', student_id=rev.student_profile_id) }}" class="btn btn-outline-secondary">
+          <i class="bi bi-person me-1"></i>View Student
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-clipboard-check fs-1 d-block mb-3"></i>
+  <p class="fs-5">All caught up! No documents pending manual review.</p>
+</div>
+{% endif %}
+{% endblock %}

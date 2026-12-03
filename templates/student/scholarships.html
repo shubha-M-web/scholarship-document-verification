@@ -1,0 +1,221 @@
+
+{% extends "base.html" %}
+{% block title %}Scholarship Discovery – ScholarVerify{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-0">
+      <i class="bi bi-search me-2 text-primary"></i>Scholarship Discovery
+    </h3>
+    <p class="text-muted mb-0 small">
+      {{ total_count }} scholarships analysed against your profile
+    </p>
+  </div>
+</div>
+
+<!-- Filter tabs -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body py-2">
+    <div class="d-flex flex-wrap gap-2">
+
+      <a href="?filter=all"
+         class="btn btn-sm {% if filter_status == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        All <span class="badge bg-secondary ms-1">{{ total_count }}</span>
+      </a>
+
+      <a href="?filter=eligible"
+         class="btn btn-sm {% if filter_status == 'eligible' %}btn-success{% else %}btn-outline-success{% endif %}">
+        <i class="bi bi-check-circle me-1"></i>
+        Eligible
+        <span class="badge bg-success ms-1">{{ eligible_count }}</span>
+      </a>
+
+      <a href="?filter=potential"
+         class="btn btn-sm {% if filter_status == 'potential' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+        <i class="bi bi-question-circle me-1"></i>
+        Potential Match
+        <span class="badge bg-warning text-dark ms-1">{{ potential_count }}</span>
+      </a>
+
+      <a href="?filter=ineligible"
+         class="btn btn-sm {% if filter_status == 'ineligible' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+        <i class="bi bi-x-circle me-1"></i>
+        Not Eligible
+        <span class="badge bg-danger ms-1">{{ ineligible_count }}</span>
+      </a>
+
+    </div>
+  </div>
+</div>
+
+{% if not student %}
+<div class="alert alert-warning">
+  <i class="bi bi-person-fill me-2"></i>
+  Please
+  <a href="{{ url_for('auth.profile') }}">complete your profile</a>
+  to get personalised eligibility results.
+</div>
+{% endif %}
+
+<!-- Scholarship Cards -->
+<div class="row g-3">
+
+  {% for result in results %}
+  {% set sch = result.scholarship %}
+
+  <div class="col-md-6 col-lg-4">
+    <div class="card border-0 shadow-sm h-100 position-relative">
+
+      <!-- Match status badge -->
+      {% if result.match_status == 'ELIGIBLE' %}
+      <div class="ribbon-top-right">
+        <span class="bg-success text-white small px-2 py-1 rounded-start">
+          ✓ ELIGIBLE
+        </span>
+      </div>
+
+      {% elif result.match_status == 'POTENTIAL_MATCH' %}
+      <div class="ribbon-top-right">
+        <span class="bg-warning text-dark small px-2 py-1 rounded-start">
+          ? POSSIBLE
+        </span>
+      </div>
+
+      {% else %}
+      <div class="ribbon-top-right">
+        <span class="bg-secondary text-white small px-2 py-1 rounded-start">
+          ✗ INELIGIBLE
+        </span>
+      </div>
+      {% endif %}
+
+      <div class="card-body d-flex flex-column">
+
+        <!-- Source badge -->
+        <div class="mb-2">
+          <span class="badge bg-{% if sch.category_type == 'Central' %}info{% elif sch.category_type == 'State' %}primary{% elif sch.category_type == 'CSR' %}success{% else %}secondary{% endif %} text-dark text-uppercase"
+                style="font-size:0.65rem;">
+            {{ sch.category_type }}
+          </span>
+        </div>
+
+        <h6 class="fw-bold mb-1">
+          {{ sch.name|truncate(80) }}
+        </h6>
+
+        <p class="text-muted small mb-2">
+          {{ sch.provider|truncate(60) }}
+        </p>
+
+        <!-- Scholarship amount and closing date -->
+        <div class="d-flex justify-content-between align-items-center mb-2 small">
+
+          <span class="text-success fw-semibold">
+            <i class="bi bi-currency-rupee"></i>
+            {{ sch.scholarship_amount }}
+          </span>
+
+          {% if sch.closing_date %}
+            {% set closing_date = sch.closing_date|string %}
+            <span class="{% if closing_date < today|string %}text-danger{% else %}text-muted{% endif %}">
+              <i class="bi bi-calendar-x me-1"></i>
+              {{ closing_date }}
+            </span>
+          {% else %}
+            <span class="text-muted">
+              <i class="bi bi-calendar-x me-1"></i>
+              Date not specified
+            </span>
+          {% endif %}
+
+        </div>
+
+        <!-- Match criteria mini-table -->
+        <div class="mb-3">
+
+          {% for key, chk in result.criteria_breakdown.items() %}
+
+          <div class="d-flex align-items-center gap-1 mb-1"
+               style="font-size:0.75rem;">
+
+            {% if chk.passed == true %}
+            <i class="bi bi-check-circle-fill text-success"></i>
+
+            {% elif chk.passed == false %}
+            <i class="bi bi-x-circle-fill text-danger"></i>
+
+            {% else %}
+            <i class="bi bi-question-circle-fill text-warning"></i>
+            {% endif %}
+
+            <span class="text-muted">
+              {{ key.replace('_',' ')|title }}:
+              {{ chk.note|truncate(45) }}
+            </span>
+
+          </div>
+
+          {% endfor %}
+
+        </div>
+
+        <!-- Failure reasons -->
+        {% if result.failure_reasons %}
+        <div class="alert alert-danger py-1 px-2 small mb-2">
+          {% for reason in result.failure_reasons[:2] %}
+          <div>• {{ reason }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Missing profile information -->
+        {% if result.missing_info %}
+        <div class="alert alert-warning py-1 px-2 small mb-2">
+          <strong>Complete profile to confirm:</strong>
+
+          {% for field in result.missing_info %}
+          <span class="ms-1">{{ field }}</span>
+          {% if not loop.last %},{% endif %}
+          {% endfor %}
+
+        </div>
+        {% endif %}
+
+        <!-- Action buttons -->
+        <div class="mt-auto d-flex gap-2">
+
+          <a href="{{ url_for('student.scholarship_detail', scholarship_id=sch.id) }}"
+             class="btn btn-sm btn-outline-primary flex-fill">
+            <i class="bi bi-info-circle me-1"></i>
+            Details
+          </a>
+
+          {% if result.match_status in ('ELIGIBLE', 'POTENTIAL_MATCH') %}
+          <a href="{{ url_for('student.apply', scholarship_id=sch.id) }}"
+             class="btn btn-sm btn-primary flex-fill">
+            <i class="bi bi-pencil-fill me-1"></i>
+            Apply
+          </a>
+          {% endif %}
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+
+  <div class="col-12">
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-award fs-1 d-block mb-3"></i>
+      <p>No scholarships found in this category.</p>
+    </div>
+  </div>
+
+  {% endfor %}
+
+</div>
+
+{% endblock %}
